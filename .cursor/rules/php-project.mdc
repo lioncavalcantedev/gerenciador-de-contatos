@@ -1,0 +1,106 @@
+---
+description: Stack PHP mini-framework, rotas, views e models deste repositório
+alwaysApply: true
+---
+
+# Gerenciador de contatos (PHP)
+
+Este projeto **não** usa Laravel, Symfony nem WordPress. Não sugira facades, Eloquent, Blade ou estrutura de framework full-stack.
+
+## Entrada e rotas
+
+- Front controller: `public/index.php` → `config/routes.php` → `Core\Route::run()`
+- Toda rota nova: `config/routes.php` com `AuthMiddleware` (logado) ou `GuestMiddleware` (visitante)
+- Controller invokable: registrar só a classe; método padrão `__invoke`
+
+## Onde colocar código
+
+| Tipo | Pasta |
+|------|--------|
+| HTTP (view/redirect) | `app/Controllers/` |
+| HTTP (JSON/AJAX) | `app/Controllers/` — métodos retornam `never` via `json_response()` |
+| SQL / entidades | `app/Models/` (PDO via `Core\Database`) |
+| Regra de domínio sem HTTP | `app/Support/` |
+| Manipulação de arquivos/upload | `app/Support/` (ex: `GerenciadorFoto`) |
+| Auth gate | `app/Middlewares/` |
+| HTML | `views/*.view.php` + `views/template/app.php` ou `guest.php` |
+| Helpers globais | `core/functions.php` (evitar duplicar) |
+
+## Dois padrões de controller
+
+### Controllers de view (ex: `LoginController`, `CadastroController`)
+- Métodos retornam `view(...)` ou `redirect(...)`
+- Em falha de validação: `$validacao->naoPassou()` grava flash → reexibir view com `$this->dadosView()`
+- `dadosView()` monta `errosOrdenados` + `validacoesCampos` a partir do flash
+
+### Controllers de JSON/AJAX (ex: `ContatoController`)
+- Métodos tipados como `: never` — terminam sempre em `json_response()`
+- Envelope de sucesso: `['ok' => true, ...]` com status 2xx
+- Envelope de erro: `['ok' => false, 'errors' => ['campo' => ['mensagem']]]` com status 4xx
+- Validações adicionais (ex: unicidade de e-mail) acrescentadas em `$validacao->validacoes['campo'][]` antes de checar `count($validacao->validacoes) > 0`
+- Parâmetros de rota acessados via `route_param('id', 0)`; checar `<= 0` antes de usar
+
+## Serialização de entidades para JSON
+
+- Método privado `contatoParaJson(Contato $contato): array` no controller produz o array canônico com `id`, `nome`, `telefone`, `email`, `iniciais`, `foto_url`
+- Campo `letra` é adicionado via `array_merge(..., ['letra' => AgrupadorContatosPorLetra::letraDeAgrupamento($nome)])` quando a resposta precisa indicar o grupo alfabético
+- `IniciaisDoNome::de($nome)` — sempre incluir nas respostas de contato exibidas na UI
+
+## Lógica compartilhada entre store e update
+
+Quando dois métodos de um controller repetem blocos idênticos, extrair para métodos privados:
+- Validação de campos: reutilizar o mesmo array de regras em ambos os métodos
+- Manipulação de foto: delegar a métodos privados (`validarArquivoFoto`, `temArquivoFotoValido`, `salvarFoto`, `removerFotoDoDisco`)
+- Montagem da resposta: reutilizar `contatoParaJson` + `contatoRespostaDeCampos`
+
+## Views
+
+- Chamar `view('nome.view', $data, 'app'|'guest')` → arquivo `views/nome.view.php`
+- Escapar saída com `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`
+- Formulários: flash `validacoes`, `old_input()`, partial `_validation-errors.php`
+- Partials em `views/partials/_nome.php` — incluídos com `require`
+- UI: daisyUI 5 + Tailwind 4 (CDN); tokens em `public/css/styles.css` — ver rule `daisyui.mdc`
+
+## Models e banco
+
+- SQLite em `database/database.sqlite`; schema via `database/migrations/*.sql` (ordem numérica)
+- Contatos: **sempre** filtrar por `usuario_id` do `auth()->id`
+- Novas colunas/tabelas: novo arquivo de migração, não editar migrações já aplicadas em equipe
+- Preferir prepared statements em `Database::query()`
+- Cada método estático do model chama `new Database(config('database'))` — isso é intencional (sem singleton global); não "otimizar" sem pedido explícito
+
+## Criptografia de contatos
+
+- `Criptografador::criptografar/descriptografar` usa AES-256-CBC + HMAC-SHA3-512
+- Ao criar/atualizar contato: verificar `Contato::usuarioTemContatosCriptografados()` e criptografar se necessário
+- `email_hash` (SHA-256 do e-mail em lowercase) é sempre gravado para viabilizar buscas de unicidade sem descriptografar
+- `Contato::descriptografarCampos()` retorna clone — não modifica o objeto original
+
+## Validação
+
+- Usar `Core\Validacao::validar()`
+- Regras disponíveis: `required`, `email`, `min:N`, `max:N`, `confirmed`, `unique:tabela`, `strong`, `telefone`
+- Em falha (view controllers): `naoPassou()` já grava flash — reexibir a view
+- Em falha (JSON controllers): checar `count($validacao->validacoes) > 0` e chamar `json_response([...], 422)`
+
+## Upload de fotos
+
+- Diretório: `public/uploads/contatos/{usuarioId}/{contatoId}.{ext}`
+- Formatos aceitos: JPEG, PNG, WebP — validar pelo MIME real (`finfo`), não pela extensão
+- Tamanho máximo: 2 MB
+- Caminho gravado no banco como URL web (`/uploads/contatos/...`), não caminho absoluto
+- Ao remover foto: verificar path traversal com `realpath` antes de `unlink`
+
+## Documentação
+
+- Setup e atalhos: `README.md`
+- Fluxos e débitos técnicos: `docs/architecture.md`
+- Migrações: `database/migrations/README.md`
+
+## Evitar
+
+- Introduzir Composer packages pesados sem pedido explícito
+- Criar `tailwind.config.js` (projeto usa Tailwind v4 browser CDN)
+- Rotas ou redirects para `/notas` (legado inválido; home autenticada é `/`)
+- Misturar padrão view e padrão JSON no mesmo método de controller
+- Acessar `$_FILES`, `$_POST` ou `$_SESSION` diretamente fora de `Core\Request`, `Core\Flash` e `auth()` — exceto em `ContatoController` onde `$_FILES` ainda é acesso direto (débito técnico conhecido)
