@@ -1,0 +1,163 @@
+:root {
+    /* Background */
+    --background-primary: #111111;
+    --background-secondary: #1b1b1b;
+    --background-tertiary: #303030;
+
+    /* Border */
+    --border-primary: #303030;
+
+    /* Content */
+    --content-primary: #ffffff;
+    --content-body: #e2e2e2;
+    --content-heading: #c6c6c6;
+    --content-muted: #5e5e5e;
+    --content-placeholder: #777777;
+    --content-inverse: #111111;
+
+    /* Accent */
+    --accent-brand: #c4f120;
+    --accent-red: #e61e32;
+
+    /* Tipografia — família: Schibsted Grotesk (Google Fonts) */
+    --schibsted-grotesk: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+    font-family: var(--schibsted-grotesk);
+}
+
+/* Área ainda rola; barra nativa oculta (mouse/trackpad/teclado inalterados). */
+.scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+/* Tipografia — classes utilitárias (tamanho + entrelinha + peso) */
+.heading {
+    font-size: 24px;
+    line-height: 32px;
+    font-weight: 400;
+}
+
+.text-large {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+}
+
+.text-medium {
+    font-size: 14px;
+    line-height: 22px;
+    font-weight: 400;
+}
+
+.text-small {
+    font-size: 12px;
+    line-height: 20px;
+    font-weight: 400;
+}
+
+.text-xsmall {
+    font-size: 10px;
+    line-height: 14px;
+    font-weight: 400;
+}
+
+.label-medium {
+    font-size: 14px;
+    line-height: 22px;
+    font-weight: 400;
+}
+
+.label-small {  
+    font-size: 12px;
+    line-height: 20px;
+    font-weight: 400;
+}
+
+/* Lista de contatos — índice alfabético */
+.alphabet-rail span.alphabet-link {
+    color: var(--content-muted);
+    opacity: 0.7;
+}
+
+/* Rail horizontal: letras mais compactas para caber A–N na primeira linha em telas estreitas */
+@media (max-width: 1023px) {
+    .alphabet-rail a[data-rail-letter]:not(.alphabet-link--ativo) {
+        font-size: 13px;
+        line-height: 1.15;
+        color: var(--content-muted);
+        opacity: 0.7;
+    }
+
+    .alphabet-rail a[data-rail-letter].alphabet-link--ativo {
+        font-size: 14px;
+        line-height: 1;
+        color: var(--content-inverse);
+        opacity: 1;
+    }
+
+    .alphabet-rail span.alphabet-link {
+        font-size: 13px;
+        line-height: 1.15;
+    }
+}
+
+@media (min-width: 1024px) {
+    .alphabet-rail a[data-rail-letter]:not(.alphabet-link--ativo) {
+        font-size: 14px;
+        line-height: 22px;
+        color: var(--content-muted);
+        opacity: 0.7;
+    }
+
+    .alphabet-rail a[data-rail-letter].alphabet-link--ativo {
+        font-size: 24px;
+        line-height: 32px;
+        color: var(--content-inverse);
+        opacity: 1;
+    }
+}
+
+/* Modais — scrollbar visível no corpo */
+.modal-contato-corpo {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-primary) transparent;
+}
+
+.modal-contato-corpo::-webkit-scrollbar {
+    width: 4px;
+}
+
+.modal-contato-corpo::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.modal-contato-corpo::-webkit-scrollbar-thumb {
+    background-color: var(--border-primary);
+    border-radius: 99px;
+}
+
+/* Modais — backdrop com blur */
+#modal-adicionar-contato::backdrop,
+#modal-editar-contato::backdrop,
+#modal-excluir-contato::backdrop,
+#modal-visualizar-contato::backdrop {
+    background: transparent;
+}
+
+#modal-adicionar-contato .modal-backdrop,
+#modal-editar-contato .modal-backdrop,
+#modal-excluir-contato .modal-backdrop,
+#modal-visualizar-contato .modal-backdrop {
+    background-color: rgb(255 255 255 / 0.07);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+}
