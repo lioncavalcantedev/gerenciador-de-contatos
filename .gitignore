@@ -1,0 +1,9 @@
+/vendor/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+/database/database.sqlite
+/public/uploads/contatos/*
+!/public/uploads/contatos/.gitkeep
